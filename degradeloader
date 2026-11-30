@@ -127,8 +127,47 @@ local function makeLabel(position, size, sizePx, bold, color, text)
 	return label
 end
 
-makeLabel(UDim2.fromOffset(16, 12), UDim2.new(1, -32, 0, 26), 15, true, textColor, "EGO ◆ DEGRADE")
+makeLabel(UDim2.fromOffset(16, 12), UDim2.new(1, -56, 0, 26), 15, true, textColor, "EGO ◆ DEGRADE")
 makeLabel(UDim2.fromOffset(16, 38), UDim2.new(1, -32, 0, 18), 12, false, faint, "enter your key")
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(24, 24)
+close.Position = UDim2.new(1, -34, 0, 11)
+close.BackgroundColor3 = field
+close.BackgroundTransparency = 1
+close.BorderSizePixel = 0
+close.AutoButtonColor = false
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.TextColor3 = faint
+close.Text = "×"
+close.Parent = panel
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 4)
+closeCorner.Parent = close
+
+local closeStroke = Instance.new("UIStroke")
+closeStroke.Color = faint
+closeStroke.Thickness = 1
+closeStroke.Transparency = 0.75
+closeStroke.Parent = close
+
+close.MouseEnter:Connect(function()
+	close.BackgroundTransparency = 0.82
+	close.TextColor3 = textColor
+	closeStroke.Transparency = 0.5
+end)
+
+close.MouseLeave:Connect(function()
+	close.BackgroundTransparency = 1
+	close.TextColor3 = faint
+	closeStroke.Transparency = 0.75
+end)
+
+close.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
 
 local box = Instance.new("TextBox")
 box.Size = UDim2.new(1, -32, 0, 30)
