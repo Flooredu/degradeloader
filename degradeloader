@@ -1,0 +1,226 @@
+local WORKER_URLS = {
+	"https://degrade.calebah03.workers.dev/script",
+	"https://degrade.calebah03.workers.dev/",
+}
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local function executorFn(fnName)
+	local fn = rawget(_G, fnName)
+	if type(fn) == "function" then
+		return fn
+	end
+	local ok, env = pcall(getgenv)
+	if ok and type(env) == "table" then
+		fn = rawget(env, fnName)
+		if type(fn) == "function" then
+			return fn
+		end
+	end
+	return nil
+end
+
+local requestFn = executorFn("request") or executorFn("http_request") or executorFn("httprequest")
+local writefileFn = executorFn("writefile")
+local readfileFn = executorFn("readfile")
+local gethwidFn = executorFn("gethwid")
+
+local function hwid()
+	local value = nil
+	if type(gethwidFn) == "function" then
+		local ok, result = pcall(gethwidFn)
+		if ok and result then
+			value = tostring(result)
+		end
+	end
+	if not value then
+		value = tostring(game:GetService("RbxAnalyticsService"):GetClientId())
+	end
+	if #value < 20 then
+		value = value .. string.rep("0", 20 - #value)
+	end
+	return value
+end
+
+local function urlEncode(text)
+	return (
+		tostring(text):gsub("([^%w%-%._~])", function(char)
+			return string.format("%%%02X", string.byte(char))
+		end)
+	)
+end
+
+local function fetchScript(key)
+	if type(requestFn) ~= "function" then
+		return nil, "Executor has no HTTP request function."
+	end
+	local body = "key=" .. urlEncode(key) .. "&hwid=" .. urlEncode(hwid())
+	local lastError = "Request failed."
+	for _, workerUrl in ipairs(WORKER_URLS) do
+		local ok, response = pcall(requestFn, {
+			Url = workerUrl,
+			Method = "POST",
+			Headers = { ["Content-Type"] = "application/x-www-form-urlencoded" },
+			Body = body,
+		})
+		if ok and type(response) == "table" then
+			local status = tonumber(response.StatusCode or response.Status or 0) or 0
+			local raw = response.Body or response.body or ""
+			if status == 0 or status == 200 then
+				if type(raw) == "string" and raw ~= "" then
+					return raw
+				end
+				lastError = "Empty response."
+			else
+				lastError = tostring(raw ~= "" and raw or ("HTTP " .. status))
+			end
+		end
+	end
+	return nil, lastError
+end
+
+local accent = Color3.fromRGB(64, 184, 255)
+local base = Color3.fromRGB(9, 12, 22)
+local field = Color3.fromRGB(16, 21, 34)
+local textColor = Color3.fromRGB(235, 245, 255)
+local faint = Color3.fromRGB(140, 152, 172)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "EgoLoader"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 10000
+gui.Parent = PlayerGui
+
+local panel = Instance.new("Frame")
+panel.Size = UDim2.fromOffset(360, 216)
+panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.BackgroundColor3 = base
+panel.BorderSizePixel = 0
+panel.Parent = gui
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = accent
+stroke.Thickness = 1
+stroke.Transparency = 0.35
+stroke.Parent = panel
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 6)
+corner.Parent = panel
+
+local function makeLabel(position, size, sizePx, bold, color, text)
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position = position
+	label.Size = size
+	label.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+	label.TextSize = sizePx
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextColor3 = color
+	label.Text = text
+	label.Parent = panel
+	return label
+end
+
+makeLabel(UDim2.fromOffset(16, 12), UDim2.new(1, -32, 0, 26), 15, true, textColor, "EGO ◆ DEGRADE")
+makeLabel(UDim2.fromOffset(16, 38), UDim2.new(1, -32, 0, 18), 12, false, faint, "enter your key")
+
+local box = Instance.new("TextBox")
+box.Size = UDim2.new(1, -32, 0, 30)
+box.Position = UDim2.fromOffset(16, 64)
+box.BackgroundColor3 = field
+box.BorderSizePixel = 0
+box.Font = Enum.Font.Gotham
+box.TextSize = 13
+box.TextColor3 = textColor
+box.PlaceholderColor3 = Color3.fromRGB(100, 110, 128)
+box.PlaceholderText = "key"
+box.Text = ""
+box.ClearTextOnFocus = false
+box.TextXAlignment = Enum.TextXAlignment.Left
+box.Parent = panel
+
+local boxCorner = Instance.new("UICorner")
+boxCorner.CornerRadius = UDim.new(0, 4)
+boxCorner.Parent = box
+
+local boxPad = Instance.new("UIPadding")
+boxPad.PaddingLeft = UDim.new(0, 8)
+boxPad.PaddingRight = UDim.new(0, 8)
+boxPad.Parent = box
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(1, -32, 0, 32)
+button.Position = UDim2.fromOffset(16, 104)
+button.BackgroundColor3 = accent
+button.BorderSizePixel = 0
+button.AutoButtonColor = false
+button.Font = Enum.Font.GothamBold
+button.TextSize = 13
+button.TextColor3 = Color3.fromRGB(6, 10, 18)
+button.Text = "UNLOCK"
+button.Parent = panel
+
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0, 4)
+buttonCorner.Parent = button
+
+local hwidLabel = makeLabel(UDim2.fromOffset(16, 144), UDim2.new(1, -32, 0, 16), 10, false, faint, "HWID " .. hwid())
+hwidLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+local status = makeLabel(UDim2.fromOffset(16, 164), UDim2.new(1, -32, 0, 30), 11, false, faint, "")
+status.TextWrapped = true
+
+local busy = false
+
+local function attempt()
+	if busy then
+		return
+	end
+	local key = (box.Text:gsub("^%s+", ""):gsub("%s+$", ""))
+	if key == "" then
+		status.Text = "Enter a key."
+		return
+	end
+	busy = true
+	status.Text = "Checking key..."
+	local source, err = fetchScript(key)
+	if source then
+		if type(writefileFn) == "function" then
+			pcall(writefileFn, "EgoKey.txt", key)
+		end
+		local chunk, compileErr = loadstring(source)
+		if not chunk then
+			status.Text = "Load failed: " .. tostring(compileErr)
+		else
+			local ok, runErr = pcall(chunk)
+			if ok then
+				gui:Destroy()
+				return
+			end
+			status.Text = "Run failed: " .. tostring(runErr)
+		end
+	else
+		status.Text = tostring(err)
+	end
+	busy = false
+end
+
+button.MouseButton1Click:Connect(attempt)
+box.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		attempt()
+	end
+end)
+
+if type(readfileFn) == "function" then
+	local ok, saved = pcall(readfileFn, "EgoKey.txt")
+	if ok and type(saved) == "string" and saved ~= "" then
+		box.Text = saved
+	end
+end
